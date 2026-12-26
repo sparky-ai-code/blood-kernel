@@ -26,7 +26,7 @@ jobs:
           "$HOME/blood/blood" --version
 
       - name: Unit tests (VM engine, no LLVM)
-        env:
-          BLOOD_STD_STORE: ${{ env.HOME }}/blood/std-store
-          BLOOD_CPU: x86-64
-        run: $HOME/blood/blood test --engine vm src
+        run: |
+          export BLOOD_STD_STORE="$HOME/blood/std-store"
+          export BLOOD_CPU=x86-64
+          "$HOME/blood/blood" test --engine vm src
