@@ -26,7 +26,7 @@ jobs:
         run: |
           export BLOOD_STD_STORE="$HOME/blood/std-store"
           export BLOOD_CPU=x86-64
-          "$HOME/blood/blood" build --dev --emit ir -o "$RUNNER_TEMP/ir-out" . 2>&1 | tail -30
+          "$HOME/blood/blood" build --dev --emit ir -o "$RUNNER_TEMP/ir-out" 2>&1 | tail -30
           echo "--- files:"
           find "$RUNNER_TEMP/ir-out" -maxdepth 2 | head -50 || true
 
