@@ -1,0 +1,4 @@
+// Kernel entry. The boot stub calls `main`; the kernel then halts.
+pub fn main() -> u8 {
+    0
+}

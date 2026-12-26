@@ -1,0 +1,46 @@
+name: ir-spike
+
+on:
+  workflow_dispatch:
+
+jobs:
+  emit-ir:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blood 0.0.23 (verified archive)
+        run: |
+          set -eu
+          base=https://github.com/anomalyco/blood/releases/download/v0.0.23
+          archive=blood-0.0.23-linux-x86_64.tar.gz
+          curl -fsSL "$base/$archive" -o "$RUNNER_TEMP/$archive"
+          curl -fsSL "$base/SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          cd "$RUNNER_TEMP"
+          grep "  $archive\$" SHA256SUMS.txt > archive.sha256
+          sha256sum -c archive.sha256
+          mkdir -p "$HOME/blood"
+          tar -xzf "$archive" -C "$HOME/blood"
+
+      - name: Emit IR
+        run: |
+          export BLOOD_STD_STORE="$HOME/blood/std-store"
+          export BLOOD_CPU=x86-64
+          "$HOME/blood/blood" build --dev --emit ir -o "$RUNNER_TEMP/ir-out" . 2>&1 | tail -30
+          echo "--- files:"
+          find "$RUNNER_TEMP/ir-out" -maxdepth 2 | head -50 || true
+
+      - name: Show declared external symbols
+        run: |
+          set -eu
+          find "$RUNNER_TEMP/ir-out" -name '*.ll' -print0 | xargs -0 grep -h '^declare' | sort -u | head -150 || true
+          echo "--- defines:"
+          find "$RUNNER_TEMP/ir-out" -name '*.ll' -print0 | xargs -0 grep -h '^define' | head -40 || true
+          echo "--- build script:"
+          find "$RUNNER_TEMP/ir-out" -name '*.sh' -exec cat {} \; | head -80 || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ir-out
+          path: ${{ runner.temp }}/ir-out
+          if-no-files-found: warn
