@@ -1,0 +1,49 @@
+// System call dispatch. Numbers match Linux x86-64 (arch/x86/entry/syscalls/syscall_64.tbl).
+// Errors are returned as negative errno values, as Linux does.
+
+pub const SYS_WRITE: u64 = 1
+pub const SYS_GETPID: u64 = 39
+pub const SYS_EXIT: u64 = 60
+
+pub const ENOSYS: i64 = -38
+pub const EBADF: i64 = -9
+
+pub struct Syscalls {
+    console: Vec<u8>,
+    pid: u64,
+    exit_code: i64,
+    exited: bool,
+}
+
+pub fn Syscalls.new(pid: u64) -> Syscalls {
+    Syscalls { console: Vec.new(), pid: pid, exit_code: 0, exited: false }
+}
+
+pub fn Syscalls.console_text(move s: Syscalls) -> Vec<u8> {
+    s.console
+}
+
+// Dispatches one call. `buf` stands in for the user buffer a write() would copy from.
+pub fn Syscalls.dispatch(mut s: Syscalls, nr: u64, fd: u64, buf: Vec<u8>, count: u64) -> i64 {
+    if nr == SYS_WRITE {
+        if fd != 1 && fd != 2 {
+            return EBADF
+        }
+        let n: u64 = if count < buf.len() { count } else { buf.len() }
+        let i: u64 = 0
+        while i < n {
+            s.console.push(buf[i])
+            i += 1
+        }
+        return n.to_i64()
+    }
+    if nr == SYS_GETPID {
+        return s.pid.to_i64()
+    }
+    if nr == SYS_EXIT {
+        s.exited = true
+        s.exit_code = fd.to_i64()
+        return 0
+    }
+    ENOSYS
+}

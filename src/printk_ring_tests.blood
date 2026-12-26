@@ -1,0 +1,14 @@
+test "ring keeps the newest bytes and counts what it dropped" {
+    let r = LogRing.new(4)
+    LogRing.write(mut r, [97, 98, 99])
+    LogRing.write(mut r, [100, 101])
+    assert(LogRing.dropped_count(r) == 1)
+    assert(LogRing.contents(r) == [98, 99, 100, 101])
+}
+
+test "writing nothing changes nothing" {
+    let r = LogRing.new(4)
+    LogRing.write(mut r, [])
+    assert(LogRing.dropped_count(r) == 0)
+    assert(LogRing.contents(r).len() == 0)
+}

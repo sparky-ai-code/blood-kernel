@@ -1,0 +1,44 @@
+// Kernel log ring buffer. Linux analogue: kernel/printk (printk_ringbuffer).
+// Keeps the newest `cap` bytes; the oldest are overwritten when it fills.
+
+pub struct LogRing {
+    buf: Vec<u8>,
+    cap: u64,
+    head: u64,
+    len: u64,
+    dropped: u64,
+}
+
+pub fn LogRing.new(cap: u64) -> LogRing {
+    LogRing { buf: Vec.filled(cap, 0), cap: cap, head: 0, len: 0, dropped: 0 }
+}
+
+pub fn LogRing.write(mut r: LogRing, bytes: Vec<u8>) {
+    let i: u64 = 0
+    while i < bytes.len() {
+        if r.len == r.cap {
+            r.head = (r.head + 1) % r.cap
+            r.len -= 1
+            r.dropped += 1
+        }
+        let idx: u64 = (r.head + r.len) % r.cap
+        r.buf[idx] = bytes[i]
+        r.len += 1
+        i += 1
+    }
+}
+
+pub fn LogRing.dropped_count(r: LogRing) -> u64 {
+    r.dropped
+}
+
+// Oldest byte first.
+pub fn LogRing.contents(move r: LogRing) -> Vec<u8> {
+    let out: Vec<u8> = Vec.new()
+    let i: u64 = 0
+    while i < r.len {
+        out.push(r.buf[(r.head + i) % r.cap])
+        i += 1
+    }
+    out
+}

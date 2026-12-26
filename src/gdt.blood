@@ -1,0 +1,21 @@
+// x86-64 segment descriptors. Linux analogue: arch/x86/kernel/cpu/common.c (GDT setup).
+// Bits 0-15 limit low, 16-39 base low, 40-47 access, 48-51 limit high, 52-55 flags, 56-63 base high.
+
+pub const GDT_ACCESS_KERNEL_CODE: u64 = 0x9a
+pub const GDT_ACCESS_KERNEL_DATA: u64 = 0x92
+pub const GDT_ACCESS_USER_CODE: u64 = 0xfa
+pub const GDT_ACCESS_USER_DATA: u64 = 0xf2
+
+// flags: bit 3 granularity (4 KiB units), bit 1 long mode (64-bit code), bit 2 default size.
+pub const GDT_FLAG_LONG_MODE: u64 = 0x2
+pub const GDT_FLAG_GRANULARITY: u64 = 0x8
+pub const GDT_FLAG_DEFAULT_SIZE: u64 = 0x4
+
+pub fn gdt_entry(base: u64, limit: u64, access: u64, flags: u64) -> u64 {
+    (limit & 0xffff)
+        | ((base & 0xffffff) << 16)
+        | ((access & 0xff) << 40)
+        | (((limit >> 16) & 0xf) << 48)
+        | ((flags & 0xf) << 52)
+        | (((base >> 24) & 0xff) << 56)
+}

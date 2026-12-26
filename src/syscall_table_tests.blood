@@ -1,0 +1,22 @@
+test "write to stdout appends to the console" {
+    let s = Syscalls.new(7)
+    let r = s.dispatch(SYS_WRITE, 1, [104, 105], 2)
+    assert(r == 2)
+    assert(s.console_text() == [104, 105])
+}
+
+test "write to a bad fd returns EBADF and writes nothing" {
+    let s = Syscalls.new(7)
+    assert(s.dispatch(SYS_WRITE, 9, [1], 1) == EBADF)
+    assert(s.console_text().len() == 0)
+}
+
+test "getpid returns the process id" {
+    let s = Syscalls.new(42)
+    assert(s.dispatch(SYS_GETPID, 0, [], 0) == 42)
+}
+
+test "unknown syscall returns ENOSYS" {
+    let s = Syscalls.new(1)
+    assert(s.dispatch(999, 0, [], 0) == ENOSYS)
+}

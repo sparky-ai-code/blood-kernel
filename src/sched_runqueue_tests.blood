@@ -1,0 +1,25 @@
+test "empty queue picks nothing" {
+    let q = RunQueue.new()
+    assert(RunQueue.pick_next(q) == .None)
+}
+
+test "task that ran the least goes next" {
+    let q = RunQueue.new()
+    RunQueue.enqueue(mut q, 1)
+    RunQueue.enqueue(mut q, 2)
+    assert(RunQueue.pick_next(q) == .Some(1))
+    RunQueue.charge(mut q, 0, 500)
+    assert(RunQueue.pick_next(q) == .Some(2))
+}
+
+test "new task starts at the minimum vruntime, not at zero" {
+    let q = RunQueue.new()
+    RunQueue.enqueue(mut q, 1)
+    RunQueue.charge(mut q, 0, 900)
+    RunQueue.enqueue(mut q, 2)
+    assert(RunQueue.len(q) == 2)
+    // Task 2 starts at 900, equal to task 1, so task 1 still wins the tie.
+    assert(RunQueue.pick_next(q) == .Some(1))
+    RunQueue.charge(mut q, 0, 1)
+    assert(RunQueue.pick_next(q) == .Some(2))
+}

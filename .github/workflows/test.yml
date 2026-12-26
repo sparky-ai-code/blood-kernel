@@ -1,0 +1,32 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  vm-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Blood 0.0.23 (verified archive)
+        run: |
+          set -eu
+          base=https://github.com/anomalyco/blood/releases/download/v0.0.23
+          archive=blood-0.0.23-linux-x86_64.tar.gz
+          curl -fsSL "$base/$archive" -o "$RUNNER_TEMP/$archive"
+          curl -fsSL "$base/SHA256SUMS.txt" -o "$RUNNER_TEMP/SHA256SUMS.txt"
+          cd "$RUNNER_TEMP"
+          grep "  $archive\$" SHA256SUMS.txt > archive.sha256
+          sha256sum -c archive.sha256
+          mkdir -p "$HOME/blood"
+          tar -xzf "$archive" -C "$HOME/blood"
+          "$HOME/blood/blood" --version
+
+      - name: Unit tests (VM engine, no LLVM)
+        env:
+          BLOOD_STD_STORE: ${{ env.HOME }}/blood/std-store
+          BLOOD_CPU: x86-64
+        run: $HOME/blood/blood test --engine vm src

@@ -1,0 +1,23 @@
+test "frames allocate lowest first and reuse released frames" {
+    let a = FrameAlloc.new(70)
+    assert(a.free_count() == 70)
+    let f0 = a.alloc()
+    let f1 = a.alloc()
+    assert(f0 == .Some(0))
+    assert(f1 == .Some(1))
+    assert(a.release(0))
+    assert(a.alloc() == .Some(0))
+}
+
+test "release rejects frames that are free or out of range" {
+    let a = FrameAlloc.new(8)
+    assert(!a.release(3))
+    assert(!a.release(99))
+}
+
+test "allocation fails when every frame is used" {
+    let a = FrameAlloc.new(2)
+    a.alloc()
+    a.alloc()
+    assert(a.alloc() == .None)
+}

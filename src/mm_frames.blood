@@ -1,0 +1,47 @@
+// Physical frame allocator. Linux analogue: mm/page_alloc.c.
+// One bit per 4 KiB frame; a set bit means the frame is in use.
+
+pub struct FrameAlloc {
+    bits: Vec<u64>,
+    total: u64,
+    used: u64,
+}
+
+pub fn FrameAlloc.new(total: u64) -> FrameAlloc {
+    let words: u64 = (total + 63) / 64
+    FrameAlloc { bits: Vec.filled(words, 0), total: total, used: 0 }
+}
+
+pub fn FrameAlloc.free_count(a: FrameAlloc) -> u64 {
+    a.total - a.used
+}
+
+pub fn FrameAlloc.is_used(a: FrameAlloc, frame: u64) -> bool {
+    let word: u64 = a.bits[frame / 64]
+    (word >> (frame % 64)) & 1 == 1
+}
+
+// Returns the lowest free frame number, marking it used.
+pub fn FrameAlloc.alloc(mut a: FrameAlloc) -> Option<u64> {
+    let i: u64 = 0
+    while i < a.total {
+        if !FrameAlloc.is_used(a, i) {
+            let w: u64 = a.bits[i / 64]
+            a.bits[i / 64] = w | (1 << (i % 64))
+            a.used += 1
+            return .Some(i)
+        }
+        i += 1
+    }
+    .None
+}
+
+pub fn FrameAlloc.release(mut a: FrameAlloc, frame: u64) -> bool {
+    if frame >= a.total || !FrameAlloc.is_used(a, frame) {
+        return false
+    }
+    let w: u64 = a.bits[frame / 64]
+    a.bits[frame / 64] = w & (std.u64.MAX ^ (1 << (frame % 64)))
+    a.used -= 1
+    true
+}

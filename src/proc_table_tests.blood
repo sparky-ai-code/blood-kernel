@@ -1,0 +1,29 @@
+test "fork gives increasing pids under the parent" {
+    let t = ProcTable.new()
+    assert(ProcTable.fork(mut t, 1) == .Some(2))
+    assert(ProcTable.fork(mut t, 2) == .Some(3))
+}
+
+test "fork from an unknown parent fails" {
+    let t = ProcTable.new()
+    assert(ProcTable.fork(mut t, 99) == .None)
+}
+
+test "exit then wait returns the child's code once" {
+    let t = ProcTable.new()
+    ProcTable.fork(mut t, 1)
+    assert(ProcTable.exit(mut t, 2, 7))
+    assert(ProcTable.wait(mut t, 1) == .Some((2, 7)))
+    assert(ProcTable.wait(mut t, 1) == .None)
+    assert(!ProcTable.is_alive(t, 2))
+}
+
+test "children of an exited process move to init" {
+    let t = ProcTable.new()
+    ProcTable.fork(mut t, 1)
+    ProcTable.fork(mut t, 2)
+    ProcTable.exit(mut t, 2, 0)
+    assert(ProcTable.wait(mut t, 1) == .Some((2, 0)))
+    ProcTable.exit(mut t, 3, 5)
+    assert(ProcTable.wait(mut t, 1) == .Some((3, 5)))
+}

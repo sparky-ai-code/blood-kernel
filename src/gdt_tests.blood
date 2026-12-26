@@ -1,0 +1,14 @@
+test "64-bit kernel code descriptor matches the architectural value" {
+    let d = gdt_entry(0, 0xfffff, GDT_ACCESS_KERNEL_CODE, GDT_FLAG_LONG_MODE | GDT_FLAG_GRANULARITY)
+    assert(d == 0x00af9a000000ffff)
+}
+
+test "kernel data descriptor matches the architectural value" {
+    let d = gdt_entry(0, 0xfffff, GDT_ACCESS_KERNEL_DATA, GDT_FLAG_GRANULARITY | GDT_FLAG_DEFAULT_SIZE)
+    assert(d == 0x00cf92000000ffff)
+}
+
+test "base address is split across the descriptor" {
+    let d = gdt_entry(0x12345678, 0, 0, 0)
+    assert(d == 0x0000_0000_0000_0000 | (0x345678 << 16) | (0x12 << 56))
+}

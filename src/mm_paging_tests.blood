@@ -1,0 +1,22 @@
+test "virtual address splits into four table indices and an offset" {
+    let va: u64 = 0x0000_7f12_3456_7abc
+    assert(pml4_index(va) == 0xfe)
+    assert(pdpt_index(va) == 0x048)
+    assert(pd_index(va) == 0x1a2)
+    assert(pt_index(va) == 0x167)
+    assert(page_offset(va) == 0xabc)
+}
+
+test "canonical addresses have bits 63..47 equal" {
+    assert(is_canonical(0x0000_7fff_ffff_ffff))
+    assert(is_canonical(0xffff_8000_0000_0000))
+    assert(!is_canonical(0x0000_8000_0000_0000))
+}
+
+test "page table entries round-trip frame and flags" {
+    let pte = pte_make(0x12345, PTE_PRESENT | PTE_WRITE | PTE_NX)
+    assert(pte_frame(pte) == 0x12345)
+    assert(pte_present(pte))
+    assert(pte & PTE_WRITE == PTE_WRITE)
+    assert(pte & PTE_NX == PTE_NX)
+}

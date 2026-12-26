@@ -1,0 +1,68 @@
+// Fair run queue: the runnable task with the smallest virtual runtime runs next.
+// Linux analogue: kernel/sched/fair.c (CFS), reduced to pick-min-vruntime.
+
+pub struct Task {
+    pid: u64,
+    vruntime: u64,
+}
+
+pub struct RunQueue {
+    tasks: Vec<Task>,
+}
+
+pub fn RunQueue.new() -> RunQueue {
+    RunQueue { tasks: Vec.new() }
+}
+
+// A new task starts at the queue's minimum vruntime so it cannot starve the others.
+pub fn RunQueue.enqueue(mut q: RunQueue, pid: u64) {
+    let start: u64 = RunQueue.min_vruntime(q)
+    q.tasks.push(Task { pid: pid, vruntime: start })
+}
+
+pub fn RunQueue.min_vruntime(q: RunQueue) -> u64 {
+    if q.tasks.len() == 0 {
+        return 0
+    }
+    let best: u64 = q.tasks[0].vruntime
+    let i: u64 = 1
+    while i < q.tasks.len() {
+        if q.tasks[i].vruntime < best {
+            best = q.tasks[i].vruntime
+        }
+        i += 1
+    }
+    best
+}
+
+// Index of the task with the smallest vruntime, or None when empty.
+pub fn RunQueue.pick_index(q: RunQueue) -> Option<u64> {
+    if q.tasks.len() == 0 {
+        return .None
+    }
+    let best: u64 = 0
+    let i: u64 = 1
+    while i < q.tasks.len() {
+        if q.tasks[i].vruntime < q.tasks[best].vruntime {
+            best = i
+        }
+        i += 1
+    }
+    .Some(best)
+}
+
+pub fn RunQueue.pick_next(q: RunQueue) -> Option<u64> {
+    match RunQueue.pick_index(q) {
+        .Some(i) => .Some(q.tasks[i].pid),
+        .None => .None,
+    }
+}
+
+// Charges `ran` ns of runtime to the task at index `i`.
+pub fn RunQueue.charge(mut q: RunQueue, i: u64, ran: u64) {
+    q.tasks[i].vruntime += ran
+}
+
+pub fn RunQueue.len(q: RunQueue) -> u64 {
+    q.tasks.len()
+}

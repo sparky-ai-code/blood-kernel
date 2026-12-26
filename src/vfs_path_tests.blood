@@ -1,0 +1,12 @@
+test "dot and double slash segments are removed" {
+    assert(normalize_path("/a//b/./c") == "/a/b/c")
+}
+
+test "dot-dot removes the previous segment" {
+    assert(normalize_path("/a/b/../c") == "/a/c")
+}
+
+test "dot-dot cannot climb above root" {
+    assert(normalize_path("/../..") == "/")
+    assert(normalize_path("/") == "/")
+}

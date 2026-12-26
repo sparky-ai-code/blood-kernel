@@ -1,0 +1,23 @@
+// Path normalization. Linux analogue: fs/namei.c (resolving "." and "..").
+// Works lexically: no symlinks, no filesystem access.
+
+pub fn normalize_path(path: str) -> str {
+    let stack: Vec<str> = Vec.new()
+    let parts: Vec<str> = path.split("/")
+    let i: u64 = 0
+    while i < parts.len() {
+        let p: str = parts[i].clone()
+        if p != "" && p != "." {
+            if p == ".." {
+                if stack.len() > 0 {
+                    stack.pop() ?? ""
+                }
+            } else {
+                stack.push(p)
+            }
+        }
+        i += 1
+    }
+    let joined: str = std.text.join(stack, "/")
+    "/${joined}"
+}

@@ -1,0 +1,83 @@
+// Process table: fork, exit and wait. Linux analogue: kernel/fork.c, kernel/exit.c.
+// States: 0 runnable, 1 zombie (exited, waiting to be reaped), 2 free slot.
+
+pub const PROC_RUNNABLE: u64 = 0
+pub const PROC_ZOMBIE: u64 = 1
+pub const PROC_FREE: u64 = 2
+
+pub struct Proc {
+    pid: u64,
+    ppid: u64,
+    state: u64,
+    exit_code: i64,
+}
+
+pub struct ProcTable {
+    procs: Vec<Proc>,
+    next_pid: u64,
+}
+
+// Pid 1 is init, its own parent.
+pub fn ProcTable.new() -> ProcTable {
+    let procs: Vec<Proc> = Vec.new()
+    procs.push(Proc { pid: 1, ppid: 0, state: PROC_RUNNABLE, exit_code: 0 })
+    ProcTable { procs: procs, next_pid: 2 }
+}
+
+pub fn ProcTable.index_of(t: ProcTable, pid: u64) -> Option<u64> {
+    let i: u64 = 0
+    while i < t.procs.len() {
+        if t.procs[i].pid == pid && t.procs[i].state != PROC_FREE {
+            return .Some(i)
+        }
+        i += 1
+    }
+    .None
+}
+
+// Creates a runnable child of `parent` and returns its pid, or None if `parent` is unknown.
+pub fn ProcTable.fork(mut t: ProcTable, parent: u64) -> Option<u64> {
+    if ProcTable.index_of(t, parent) == .None {
+        return .None
+    }
+    let pid: u64 = t.next_pid
+    t.next_pid += 1
+    t.procs.push(Proc { pid: pid, ppid: parent, state: PROC_RUNNABLE, exit_code: 0 })
+    .Some(pid)
+}
+
+// Marks `pid` as exited with `code`. Its children are reparented to init (pid 1).
+pub fn ProcTable.exit(mut t: ProcTable, pid: u64, code: i64) -> bool {
+    match ProcTable.index_of(t, pid) {
+        .Some(i) => {
+            t.procs[i].state = PROC_ZOMBIE
+            t.procs[i].exit_code = code
+            let j: u64 = 0
+            while j < t.procs.len() {
+                if t.procs[j].ppid == pid {
+                    t.procs[j].ppid = 1
+                }
+                j += 1
+            }
+            true
+        }
+        .None => false,
+    }
+}
+
+// Reaps one exited child of `parent`. Returns the child's pid and exit code, or None if none is ready.
+pub fn ProcTable.wait(mut t: ProcTable, parent: u64) -> Option<(u64, i64)> {
+    let i: u64 = 0
+    while i < t.procs.len() {
+        if t.procs[i].ppid == parent && t.procs[i].state == PROC_ZOMBIE {
+            t.procs[i].state = PROC_FREE
+            return .Some((t.procs[i].pid, t.procs[i].exit_code))
+        }
+        i += 1
+    }
+    .None
+}
+
+pub fn ProcTable.is_alive(t: ProcTable, pid: u64) -> bool {
+    ProcTable.index_of(t, pid) != .None
+}

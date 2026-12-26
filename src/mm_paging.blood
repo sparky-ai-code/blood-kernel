@@ -1,0 +1,37 @@
+// x86-64 4-level paging helpers. Linux analogue: arch/x86/mm/pgtable.c and
+// arch/x86/include/asm/pgtable_types.h.
+
+pub const PAGE_SHIFT: u64 = 12
+pub const PAGE_SIZE: u64 = 4096
+
+pub const PTE_PRESENT: u64 = 1
+pub const PTE_WRITE: u64 = 2
+pub const PTE_USER: u64 = 4
+pub const PTE_NX: u64 = 1 << 63
+
+// Address bits 47..12 hold the physical frame number in a page table entry.
+pub const PTE_FRAME_MASK: u64 = ((1 << 36) - 1) << 12
+
+pub fn pml4_index(va: u64) -> u64 { (va >> 39) & 0x1ff }
+pub fn pdpt_index(va: u64) -> u64 { (va >> 30) & 0x1ff }
+pub fn pd_index(va: u64) -> u64 { (va >> 21) & 0x1ff }
+pub fn pt_index(va: u64) -> u64 { (va >> 12) & 0x1ff }
+pub fn page_offset(va: u64) -> u64 { va & 0xfff }
+
+// An address is canonical when bits 63..47 all equal bit 47.
+pub fn is_canonical(va: u64) -> bool {
+    let top: u64 = va >> 47
+    top == 0 || top == 0x1ffff
+}
+
+pub fn pte_make(frame: u64, flags: u64) -> u64 {
+    (frame << PAGE_SHIFT) & PTE_FRAME_MASK | flags
+}
+
+pub fn pte_frame(pte: u64) -> u64 {
+    (pte & PTE_FRAME_MASK) >> PAGE_SHIFT
+}
+
+pub fn pte_present(pte: u64) -> bool {
+    pte & PTE_PRESENT == PTE_PRESENT
+}
