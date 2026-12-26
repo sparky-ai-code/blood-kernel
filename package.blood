@@ -1,1 +1,4 @@
-Package { name: "bloodkernel" }
+Package {
+    name: "bloodkernel",
+    entry: "bloodkernel.main",
+}
